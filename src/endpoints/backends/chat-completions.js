@@ -671,12 +671,16 @@ async function sendMakerSuiteRequest(request, response) {
                     return response.status(400).send({ error: true });
                 }
                 const region = request.body.vertexai_region || 'us-central1';
-                // Handle global region differently - no region prefix in hostname
-                if (region === 'global') {
-                    url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/${region}/publishers/google/models/${model}:${responseType}${stream ? '?alt=sse' : ''}`;
-                } else {
-                    url = `https://${region}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${region}/publishers/google/models/${model}:${responseType}${stream ? '?alt=sse' : ''}`;
-                }
+                
+                // Handle global, multi-region, and regional endpoints
+                const hostname = region === 'global'
+                    ? 'aiplatform.googleapis.com'
+                    : ['us', 'eu'].includes(region)
+                        ? `aiplatform.${region}.rep.googleapis.com`
+                        : `${region}-aiplatform.googleapis.com`;
+
+                url = `https://${hostname}/v1/projects/${projectId}/locations/${region}/publishers/google/models/${model}:${responseType}${stream ? '?alt=sse' : ''}`;
+
                 headers['Authorization'] = authHeader;
             } else {
                 // For proxy mode, use the original URL with Authorization header
